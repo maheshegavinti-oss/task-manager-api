@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TaskManager — Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #232635;
+      --border: #2e3249;
+      --accent: #6366f1;
+      --accent-hover: #4f52d9;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #e2e4f0;
+      --muted: #6b7280;
+      --radius: 10px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+    /* Auth */
+    .auth-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+    .auth-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 40px; width: 100%; max-width: 420px; }
+    .auth-logo { font-size: 28px; font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+    .auth-sub { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+    .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+    .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; transition: all 0.2s; }
+    .tab.active { color: var(--accent); border-color: var(--accent); }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text); font-size: 14px; outline: none; transition: border 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 80px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: var(--radius); cursor: pointer; font-size: 14px; font-weight: 600; transition: background 0.2s; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .alert { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 16px; }
+    .alert-error { background: rgba(239,68,68,.12); color: #fca5a5; border: 1px solid rgba(239,68,68,.25); }
+    .alert-success { background: rgba(34,197,94,.12); color: #86efac; border: 1px solid rgba(34,197,94,.25); }
+    /* Dashboard */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); padding: 24px 16px; display: flex; flex-direction: column; }
+    .sidebar-logo { font-size: 20px; font-weight: 800; color: var(--accent); margin-bottom: 32px; padding: 0 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--muted); transition: all 0.15s; margin-bottom: 4px; }
+    .nav-item:hover, .nav-item.active { background: var(--surface2); color: var(--text); }
+    .nav-item.active { color: var(--accent); }
+    .sidebar-footer { margin-top: auto; }
+    .user-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: var(--surface2); }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    .user-info { overflow: hidden; }
+    .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 11px; color: var(--muted); }
+    .logout-btn { width: 100%; margin-top: 8px; padding: 8px; background: none; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.15s; }
+    .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar { padding: 20px 28px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .page-title { font-size: 20px; font-weight: 700; }
+    .content { padding: 28px; flex: 1; overflow-y: auto; }
+    /* Task controls */
+    .controls { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; align-items: center; }
+    .controls select { width: auto; padding: 8px 12px; font-size: 13px; }
+    .new-task-btn { margin-left: auto; padding: 9px 18px; background: var(--accent); border: none; border-radius: var(--radius); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .new-task-btn:hover { background: var(--accent-hover); }
+    /* Task grid */
+    .task-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; transition: border-color 0.15s; }
+    .task-card:hover { border-color: var(--accent); }
+    .task-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .task-title { font-size: 15px; font-weight: 600; line-height: 1.4; }
+    .badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-TODO { background: rgba(107,114,128,.2); color: #9ca3af; }
+    .badge-IN_PROGRESS { background: rgba(99,102,241,.2); color: #a5b4fc; }
+    .badge-DONE { background: rgba(34,197,94,.2); color: #86efac; }
+    .badge-LOW { background: rgba(34,197,94,.15); color: #86efac; }
+    .badge-MEDIUM { background: rgba(245,158,11,.15); color: #fcd34d; }
+    .badge-HIGH { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .task-desc { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+    .task-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .task-actions { display: flex; gap: 8px; }
+    .action-btn { flex: 1; padding: 7px; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+    .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .action-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+    /* Modal */
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; width: 100%; max-width: 480px; }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 24px; }
+    .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+    .btn-secondary { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: none; color: var(--text); font-size: 14px; cursor: pointer; }
+    .btn-save { flex: 1; padding: 10px; background: var(--accent); border: none; border-radius: var(--radius); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; }
+    .loading { text-align: center; padding: 40px; color: var(--muted); }
+    /* Inline row */
+    .row { display: flex; gap: 12px; }
+    .row .form-group { flex: 1; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+  const API = 'http://localhost:8080/api/v1';
+
+  // ── helpers ─────────────────────────────────────────────────────────────────
+  const api = async (path, opts = {}) => {
+    const token = localStorage.getItem('tm_token');
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      ...opts,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Request failed');
+    return data;
+  };
+
+  // ── TaskModal ────────────────────────────────────────────────────────────────
+  function TaskModal({ task, onClose, onSaved }) {
+    const [form, setForm] = React.useState({
+      title: task?.title || '',
+      description: task?.description || '',
+      status: task?.status || 'TODO',
+      priority: task?.priority || 'MEDIUM',
+      dueDate: task?.dueDate || '',
+    });
+    const [loading, setLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
+    const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+    const save = async () => {
+      setLoading(true); setError('');
+      try {
+        const body = { ...form, dueDate: form.dueDate || null };
+        const res = task
+          ? await api(`/tasks/${task.id}`, { method: 'PUT', body: JSON.stringify(body) })
+          : await api('/tasks', { method: 'POST', body: JSON.stringify(body) });
+        onSaved(res.data);
+      } catch (e) { setError(e.message); }
+      finally { setLoading(false); }
+    };
+
+    return (
+      <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+        <div className="modal">
+          <div className="modal-title">{task ? 'Edit Task' : 'New Task'}</div>
+          {error && <div className="alert alert-error">{error}</div>}
+          <div className="form-group">
+            <label>Title *</label>
+            <input value={form.title} onChange={set('title')} placeholder="What needs to be done?" />
+          </div>
+          <div className="form-group">
+            <label>Description</label>
+            <textarea value={form.description} onChange={set('description')} placeholder="Add details…" />
+          </div>
+          <div className="row">
+            <div className="form-group">
+              <label>Status</label>
+              <select value={form.status} onChange={set('status')}>
+                <option value="TODO">To Do</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="DONE">Done</option>
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Priority</label>
+              <select value={form.priority} onChange={set('priority')}>
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+              </select>
+            </div>
+          </div>
+          <div className="form-group">
+            <label>Due Date</label>
+            <input type="date" value={form.dueDate} onChange={set('dueDate')} />
+          </div>
+          <div className="modal-actions">
+            <button className="btn-secondary" onClick={onClose}>Cancel</button>
+            <button className="btn-save" onClick={save} disabled={loading || !form.title.trim()}>
+              {loading ? 'Saving…' : 'Save Task'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── TaskCard ─────────────────────────────────────────────────────────────────
+  function TaskCard({ task, onEdit, onDelete }) {
+    return (
+      <div className="task-card">
+        <div className="task-header">
+          <div className="task-title">{task.title}</div>
+          <span className={`badge badge-${task.status}`}>{task.status.replace('_', ' ')}</span>
+        </div>
+        {task.description && <div className="task-desc">{task.description.slice(0, 100)}{task.description.length > 100 ? '…' : ''}</div>}
+        <div className="task-meta">
+          <span className={`badge badge-${task.priority}`}>{task.priority}</span>
+          {task.dueDate && <span style={{ fontSize: 12, color: 'var(--muted)' }}>📅 {task.dueDate}</span>}
+        </div>
+        <div className="task-actions">
+          <button className="action-btn" onClick={() => onEdit(task)}>✏️ Edit</button>
+          <button className="action-btn del" onClick={() => onDelete(task.id)}>🗑 Delete</button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Dashboard ────────────────────────────────────────────────────────────────
+  function Dashboard({ user, onLogout }) {
+    const [tasks, setTasks] = React.useState([]);
+    const [paged, setPaged] = React.useState({});
+    const [loading, setLoading] = React.useState(true);
+    const [filter, setFilter] = React.useState({ status: '', priority: '' });
+    const [modal, setModal] = React.useState(null); // null | 'new' | task object
+    const [page, setPage] = React.useState(0);
+
+    const fetchTasks = async () => {
+      setLoading(true);
+      try {
+        const qs = new URLSearchParams({ page, size: 12, sortDir: 'desc' });
+        if (filter.status) qs.set('status', filter.status);
+        if (filter.priority) qs.set('priority', filter.priority);
+        const path = user.role === 'ADMIN' ? `/admin/tasks?${qs}` : `/tasks?${qs}`;
+        const res = await api(path);
+        setTasks(res.data.content);
+        setPaged(res.data);
+      } catch (e) { console.error(e); }
+      finally { setLoading(false); }
+    };
+
+    React.useEffect(() => { fetchTasks(); }, [filter, page]);
+
+    const deleteTask = async (id) => {
+      if (!confirm('Delete this task?')) return;
+      try {
+        const path = user.role === 'ADMIN' ? `/admin/tasks/${id}` : `/tasks/${id}`;
+        await api(path, { method: 'DELETE' });
+        fetchTasks();
+      } catch (e) { alert(e.message); }
+    };
+
+    const handleSaved = () => { setModal(null); fetchTasks(); };
+
+    return (
+      <div className="shell">
+        <aside className="sidebar">
+          <div className="sidebar-logo">⚡ TaskMgr</div>
+          <div className="nav-item active">📋 Tasks</div>
+          <div className="sidebar-footer">
+            <div className="user-chip">
+              <div className="avatar">{user.name[0].toUpperCase()}</div>
+              <div className="user-info">
+                <div className="user-name">{user.name}</div>
+                <div className="user-role">{user.role}</div>
+              </div>
+            </div>
+            <button className="logout-btn" onClick={onLogout}>Sign out</button>
+          </div>
+        </aside>
+        <div className="main">
+          <div className="topbar">
+            <div className="page-title">{user.role === 'ADMIN' ? 'All Tasks' : 'My Tasks'}</div>
+            {user.role !== 'ADMIN' && (
+              <button className="new-task-btn" onClick={() => setModal('new')}>+ New Task</button>
+            )}
+          </div>
+          <div className="content">
+            <div className="controls">
+              <select value={filter.status} onChange={e => { setFilter(f => ({ ...f, status: e.target.value })); setPage(0); }}>
+                <option value="">All Statuses</option>
+                <option value="TODO">To Do</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="DONE">Done</option>
+              </select>
+              <select value={filter.priority} onChange={e => { setFilter(f => ({ ...f, priority: e.target.value })); setPage(0); }}>
+                <option value="">All Priorities</option>
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+              </select>
+              {(filter.status || filter.priority) && (
+                <button onClick={() => { setFilter({ status: '', priority: '' }); setPage(0); }}
+                  style={{ padding: '8px 12px', background: 'none', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--muted)', cursor: 'pointer', fontSize: 13 }}>
+                  Clear
+                </button>
+              )}
+            </div>
+            {loading ? (
+              <div className="loading">Loading tasks…</div>
+            ) : tasks.length === 0 ? (
+              <div className="empty">
+                <div className="empty-icon">📭</div>
+                <div>No tasks found</div>
+                {user.role !== 'ADMIN' && <button className="new-task-btn" style={{ marginTop: 16, display: 'inline-block', width: 'auto' }} onClick={() => setModal('new')}>Create your first task</button>}
+              </div>
+            ) : (
+              <div className="task-grid">
+                {tasks.map(t => (
+                  <TaskCard key={t.id} task={t} onEdit={t => setModal(t)} onDelete={deleteTask} />
+                ))}
+              </div>
+            )}
+            {/* Pagination */}
+            {paged.totalPages > 1 && (
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 28 }}>
+                <button onClick={() => setPage(p => p - 1)} disabled={page === 0}
+                  style={{ padding: '7px 14px', background: 'none', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', cursor: 'pointer', opacity: page === 0 ? 0.4 : 1 }}>← Prev</button>
+                <span style={{ padding: '7px 14px', fontSize: 14, color: 'var(--muted)' }}>{page + 1} / {paged.totalPages}</span>
+                <button onClick={() => setPage(p => p + 1)} disabled={paged.last}
+                  style={{ padding: '7px 14px', background: 'none', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', cursor: 'pointer', opacity: paged.last ? 0.4 : 1 }}>Next →</button>
+              </div>
+            )}
+          </div>
+        </div>
+        {(modal === 'new' || (modal && modal.id)) && (
+          <TaskModal task={modal === 'new' ? null : modal} onClose={() => setModal(null)} onSaved={handleSaved} />
+        )}
+      </div>
+    );
+  }
+
+  // ── AuthPage ─────────────────────────────────────────────────────────────────
+  function AuthPage({ onLogin }) {
+    const [tab, setTab] = React.useState('login');
+    const [form, setForm] = React.useState({ name: '', email: '', password: '' });
+    const [loading, setLoading] = React.useState(false);
+    const [msg, setMsg] = React.useState({ type: '', text: '' });
+    const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+    const submit = async () => {
+      setLoading(true); setMsg({ type: '', text: '' });
+      try {
+        const endpoint = tab === 'login' ? '/auth/login' : '/auth/register';
+        const body = tab === 'login' ? { email: form.email, password: form.password } : form;
+        const res = await api(endpoint, { method: 'POST', body: JSON.stringify(body) });
+        localStorage.setItem('tm_token', res.data.token);
+        onLogin(res.data);
+      } catch (e) {
+        setMsg({ type: 'error', text: e.message });
+      } finally { setLoading(false); }
+    };
+
+    return (
+      <div className="auth-wrap">
+        <div className="auth-card">
+          <div className="auth-logo">⚡ TaskManager</div>
+          <div className="auth-sub">Manage your tasks with role-based access</div>
+          <div className="tabs">
+            <div className={`tab ${tab === 'login' ? 'active' : ''}`} onClick={() => setTab('login')}>Sign In</div>
+            <div className={`tab ${tab === 'register' ? 'active' : ''}`} onClick={() => setTab('register')}>Register</div>
+          </div>
+          {msg.text && <div className={`alert alert-${msg.type}`}>{msg.text}</div>}
+          {tab === 'register' && (
+            <div className="form-group">
+              <label>Full Name</label>
+              <input value={form.name} onChange={set('name')} placeholder="Jane Smith" />
+            </div>
+          )}
+          <div className="form-group">
+            <label>Email</label>
+            <input type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" />
+          </div>
+          <div className="form-group">
+            <label>Password</label>
+            <input type="password" value={form.password} onChange={set('password')} placeholder="••••••••" onKeyDown={e => e.key === 'Enter' && submit()} />
+          </div>
+          <button className="btn btn-primary" onClick={submit} disabled={loading}>
+            {loading ? 'Please wait…' : tab === 'login' ? 'Sign In' : 'Create Account'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── App ──────────────────────────────────────────────────────────────────────
+  function App() {
+    const [user, setUser] = React.useState(() => {
+      const t = localStorage.getItem('tm_token');
+      const u = localStorage.getItem('tm_user');
+      return t && u ? JSON.parse(u) : null;
+    });
+
+    const handleLogin = (data) => {
+      localStorage.setItem('tm_user', JSON.stringify(data));
+      setUser(data);
+    };
+
+    const handleLogout = () => {
+      localStorage.removeItem('tm_token');
+      localStorage.removeItem('tm_user');
+      setUser(null);
+    };
+
+    return user
+      ? <Dashboard user={user} onLogout={handleLogout} />
+      : <AuthPage onLogin={handleLogin} />;
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
